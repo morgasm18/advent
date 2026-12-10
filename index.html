@@ -47,10 +47,65 @@
             z-index: 1;
         }
 
+        .light-garland {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 40px;
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 12px 0;
+            pointer-events: none;
+            z-index: 3;
+        }
+
+        .light-garland::before {
+            content: '';
+            position: absolute;
+            top: -12px;
+            left: -5%;
+            width: 110%;
+            height: 40px;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.45);
+            border-radius: 0 0 50% 50%;
+        }
+
+        .light-garland span {
+            position: relative;
+            width: 10px;
+            height: 13px;
+            flex: 0 0 10px;
+            border-radius: 50%;
+            background: var(--bulb-color);
+            box-shadow: 0 0 10px 3px var(--bulb-color);
+            animation: twinkle 1.8s ease-in-out infinite alternate;
+        }
+
+        .light-garland span::before {
+            content: '';
+            position: absolute;
+            left: 4px;
+            top: -4px;
+            width: 2px;
+            height: 4px;
+            background: #d7dce5;
+        }
+
+        .light-garland span:nth-child(4n + 1) { --bulb-color: #ff6262; }
+        .light-garland span:nth-child(4n + 2) { --bulb-color: #ffd166; animation-delay: 0.45s; }
+        .light-garland span:nth-child(4n + 3) { --bulb-color: #6ee7a8; animation-delay: 0.9s; }
+        .light-garland span:nth-child(4n) { --bulb-color: #72c7ff; animation-delay: 1.35s; }
+
+        @keyframes twinkle {
+            from { opacity: 0.55; filter: brightness(0.8); }
+            to { opacity: 1; filter: brightness(1.35); }
+        }
+
         .container {
             max-width: 1100px;
             margin: 0 auto;
-            padding: 32px 20px 60px;
+            padding: 58px 20px 60px;
             position: relative;
             z-index: 2;
         }
@@ -89,6 +144,44 @@
             max-width: 600px;
             margin: 0 auto 20px;
             line-height: 1.5;
+        }
+
+        .festive-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: clamp(12px, 3vw, 28px);
+            margin: -4px auto 18px;
+            font-size: clamp(1.7rem, 4vw, 2.4rem);
+            filter: drop-shadow(0 0 12px rgba(245, 197, 66, 0.45));
+        }
+
+        .festive-row span:nth-child(even) {
+            font-size: 0.7em;
+            animation: twinkle 1.8s ease-in-out infinite alternate;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding-top: 50px;
+            }
+
+            .light-garland span {
+                width: 7px;
+                height: 10px;
+                flex-basis: 7px;
+            }
+
+            .light-garland span::before {
+                left: 2.5px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .light-garland span,
+            .festive-row span:nth-child(even) {
+                animation: none;
+            }
         }
 
         /* Панель тестирования (можно удалить перед публикацией) */
@@ -429,6 +522,11 @@
 </head>
 <body>
 
+    <div class="light-garland" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+    </div>
     <canvas id="snow-canvas"></canvas>
 
     <div class="container">
@@ -436,6 +534,9 @@
             <div class="brand-badge">Гектар Групп • Инженерные изыскания</div>
             <h1>Новогодний Адвент-календарь</h1>
             <p class="subtitle">Открывайте по одному окошку каждый день с 11 по 31 декабря — внутри пожелания, тёплые слова и праздничное настроение для всей команды!</p>
+            <div class="festive-row" aria-hidden="true">
+                <span>🎄</span><span>✨</span><span>☃️</span><span>✨</span><span>🎄</span>
+            </div>
             
             <div class="controls">
                 <button class="toggle-btn" id="unlock-all-btn">🔓 Режим проверки (открыть все даты)</button>
