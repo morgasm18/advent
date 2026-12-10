@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Новогодний Адвент-календарь | Гектар Групп</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&family=Playfair+Display:ital,wght@0,700;1,600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --bg-dark: #091526;
+            --bg-light: #132a4a;
+            --gold: #f5c542;
+            --gold-glow: rgba(245, 197, 66, 0.45);
+            --red: #c92a2a;
+            --red-dark: #8f1616;
+            --green: #1b4332;
+            --card-bg: rgba(255, 255, 255, 0.07);
+            --text-main: #f8f9fa;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: radial-gradient(circle at top, var(--bg-light) 0%, var(--bg-dark) 100%);
+            color: var(--text-main);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Снег на фоне */
+        #snow-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 32px 20px 60px;
+            position: relative;
+            z-index: 2;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 36px;
+        }
+
+        .brand-badge {
+            display: inline-block;
+            background: rgba(245, 197, 66, 0.15);
+            border: 1px solid var(--gold);
+            color: var(--gold);
+            padding: 6px 16px;
+            border-radius: 50px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            margin-bottom: 14px;
+        }
+
+        h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(2rem, 5vw, 3.2rem);
+            color: #fff;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+            margin-bottom: 10px;
+            line-height: 1.15;
+        }
+
+        .subtitle {
+            font-size: clamp(0.95rem, 2vw, 1.1rem);
+            color: #cbd5e1;
+            max-width: 600px;
+            margin: 0 auto 20px;
+            line-height: 1.5;
+        }
+
+        /* Панель тестирования (можно удалить перед публикацией) */
+        .controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+        }
+
+        .toggle-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            color: #e2e8f0;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 0.82rem;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+
+        .toggle-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .toggle-btn.active {
+            background: var(--gold);
+            color: #091526;
+            font-weight: 700;
+            border-color: var(--gold);
+        }
+
+        /* Сетка календаря */
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 18px;
+            perspective: 1200px;
+        }
+
+        @media (max-width: 480px) {
+            .calendar-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 14px;
+            }
+        }
+
+        /* Карточка-дверь */
+        .door-wrapper {
+            aspect-ratio: 1 / 1.05;
+            position: relative;
+            cursor: pointer;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .door-inside {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(145deg, #1e3a5f, #10233d);
+            border: 2px solid var(--gold);
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+            text-align: center;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .door-inside-icon {
+            font-size: 2rem;
+            margin-bottom: 6px;
+        }
+
+        .door-inside-hint {
+            font-size: 0.78rem;
+            color: var(--gold);
+            font-weight: 600;
+        }
+
+        .door-front {
+            position: absolute;
+            inset: 0;
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transform-origin: left center;
+            transition: transform 0.75s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+            backface-visibility: hidden;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            overflow: hidden;
+        }
+
+        /* Разные праздничные стили дверей */
+        .door-wrapper:nth-child(3n+1) .door-front {
+            background: linear-gradient(135deg, #b82525 0%, #7a1212 100%);
+        }
+        .door-wrapper:nth-child(3n+2) .door-front {
+            background: linear-gradient(135deg, #1c4e38 0%, #0f2e20 100%);
+        }
+        .door-wrapper:nth-child(3n) .door-front {
+            background: linear-gradient(135deg, #1e4273 0%, #102542 100%);
+        }
+
+        /* Особый стиль для 31 декабря */
+        .door-wrapper.new-year .door-front {
+            background: linear-gradient(135deg, #d99b1e 0%, #996508 100%);
+            border: 2px solid #fff3b0;
+        }
+
+        /* Декоративная рамка внутри двери */
+        .door-front::before {
+            content: '';
+            position: absolute;
+            inset: 8px;
+            border: 1px dashed rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            pointer-events: none;
+        }
+
+        /* Ручка двери */
+        .door-knob {
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 10px;
+            height: 10px;
+            background: var(--gold);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--gold);
+        }
+
+        .door-number {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(2.1rem, 4vw, 2.8rem);
+            font-weight: 700;
+            color: #fff;
+            line-height: 1;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .door-month {
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-top: 6px;
+            color: rgba(255, 255, 255, 0.85);
+            font-weight: 600;
+        }
+
+        .door-status {
+            position: absolute;
+            bottom: 12px;
+            font-size: 0.72rem;
+            opacity: 0.8;
+        }
+
+        /* Эффект наведения на доступную дверь */
+        .door-wrapper:not(.locked):hover .door-front {
+            transform: rotateY(-14deg);
+            box-shadow: 0 14px 30px var(--gold-glow);
+        }
+
+        /* Открытое состояние двери */
+        .door-wrapper.opened .door-front {
+            transform: rotateY(-108deg);
+        }
+
+        /* Заблокированная будущая дата */
+        .door-wrapper.locked {
+            cursor: not-allowed;
+        }
+        .door-wrapper.locked .door-front {
+            filter: grayscale(0.45) brightness(0.75);
+        }
+
+        /* Тряска при попытке открыть раньше срока */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+        .shake {
+            animation: shake 0.4s ease;
+        }
+
+        /* Модальное окно с поздравлением */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(5, 12, 24, 0.82);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-card {
+            background: linear-gradient(160deg, #162e4d 0%, #0b192c 100%);
+            border: 2px solid var(--gold);
+            border-radius: 22px;
+            max-width: 520px;
+            width: 100%;
+            max-height: 88vh;
+            overflow-y: auto;
+            padding: 32px 28px;
+            position: relative;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65), 0 0 30px rgba(245, 197, 66, 0.2);
+            transform: scale(0.85) translateY(20px);
+            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+            text-align: center;
+        }
+
+        .modal-overlay.active .modal-card {
+            transform: scale(1) translateY(0);
+        }
+
+        .close-modal {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: #fff;
+            font-size: 1.3rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .close-modal:hover {
+            background: rgba(255, 255, 255, 0.25);
+        }
+
+        .modal-date {
+            display: inline-block;
+            background: var(--gold);
+            color: #091526;
+            font-weight: 800;
+            font-size: 0.9rem;
+            padding: 6px 18px;
+            border-radius: 50px;
+            margin-bottom: 18px;
+            letter-spacing: 0.5px;
+        }
+
+        .modal-text {
+            font-size: clamp(1rem, 2.5vw, 1.15rem);
+            line-height: 1.65;
+            color: #f8fafc;
+            white-space: pre-line;
+        }
+
+        .modal-image {
+            margin-top: 20px;
+            width: 100%;
+            max-height: 340px;
+            object-fit: contain;
+            border-radius: 14px;
+            border: 1px solid rgba(245, 197, 66, 0.4);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+        }
+
+        .modal-btn {
+            margin-top: 24px;
+            background: linear-gradient(135deg, #f5c542, #d99b1e);
+            color: #091526;
+            border: none;
+            padding: 12px 28px;
+            border-radius: 12px;
+            font-family: inherit;
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .modal-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px var(--gold-glow);
+        }
+
+        /* Всплывающее уведомление */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #1e293b;
+            border: 1px solid var(--gold);
+            color: #fff;
+            padding: 12px 22px;
+            border-radius: 50px;
+            font-size: 0.9rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            z-index: 200;
+            transition: transform 0.35s ease;
+            text-align: center;
+            max-width: 90vw;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 48px;
+            color: #94a3b8;
+            font-size: 0.85rem;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="snow-canvas"></canvas>
+
+    <div class="container">
+        <header>
+            <div class="brand-badge">Гектар Групп • Инженерные изыскания</div>
+            <h1>Новогодний Адвент-календарь</h1>
+            <p class="subtitle">Открывайте по одному окошку каждый день с 11 по 31 декабря — внутри пожелания, тёплые слова и праздничное настроение для всей команды!</p>
+            
+            <div class="controls">
+                <button class="toggle-btn" id="unlock-all-btn">🔓 Режим проверки (открыть все даты)</button>
+                <button class="toggle-btn" id="reset-btn">🔄 Сбросить открытые</button>
+            </div>
+        </header>
+
+        <main class="calendar-grid" id="calendar-grid"></main>
+
+        <footer>
+            С наступающим Новым годом, коллеги! 🎄✨
+        </footer>
+    </div>
+
+    <!-- Модальное окно -->
+    <div class="modal-overlay" id="modal-overlay">
+        <div class="modal-card">
+            <button class="close-modal" id="close-modal" aria-label="Закрыть">&times;</button>
+            <div class="modal-date" id="modal-date"></div>
+            <div class="modal-text" id="modal-text"></div>
+            <img id="modal-image" class="modal-image" src="" alt="Новогодняя открытка" style="display: none;">
+            <br>
+            <button class="modal-btn" id="modal-ok-btn">Спасибо! ✨</button>
+        </div>
+    </div>
+
+    <!-- Уведомление -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // Данные календаря (отсортированы по порядку с 11 по 31 декабря)
+        const adventData = [
+            {
+                day: 11,
+                icon: "⛰️",
+                text: "Сегодня отмечается международный день гор. Так что коллеги желаю всем новых достижений и покорения больших вершин⛰️."
+            },
+            {
+                day: 12,
+                icon: "🇷🇺",
+                text: "В России отмечают День Конституции."
+            },
+            {
+                day: 13,
+                icon: "✨",
+                text: "Загадайте желание не по ТЗ — пусть оно тоже будет выполнено."
+            },
+            {
+                day: 14,
+                icon: "⭐️",
+                text: "Вы поймали ⭐️\n\nУдача и везение сегодня на вашей стороне 😊"
+            },
+            {
+                day: 15,
+                icon: "🎁",
+                text: "Если что-то пойдёт не по плану — пусть это будет приятная аномалия."
+            },
+            {
+                day: 16,
+                icon: "📑",
+                text: "Пусть документы сходятся с первого раза, а замечания будут только конструктивными."
+            },
+            {
+                day: 17,
+                icon: "❄️",
+                text: "Пусть предновогодняя суета приносит только приятные хлопоты, а каждый рабочий день приближает к заслуженному отдыху!"
+            },
+            {
+                day: 18,
+                icon: "🏗️",
+                text: "Пусть у каждого проекта будет надёжная опора: понятное ТЗ, реальные сроки и заказчик, который отвечает на письма."
+            },
+            {
+                day: 19,
+                icon: "🌠",
+                text: "Перед Новым годом не забудь загадать желание и оно непременно сбудется."
+            },
+            {
+                day: 20,
+                icon: "🧭",
+                text: "Пусть грунт под ногами будет надёжным — и в прямом, и в переносном смысле."
+            },
+            {
+                day: 21,
+                icon: "☕",
+                text: "Тем, кто в офисе: тишины для расчётов и коллег, которые не приносят «срочно на вчера»."
+            },
+            {
+                day: 22,
+                icon: "🎄",
+                text: "Пусть смены заканчиваются вовремя, а выходные начинаются без звонков.",
+                image: "22dec.jpg" // Положите картинку рядом с index.html с этим именем
+            },
+            {
+                day: 23,
+                icon: "🕯️",
+                text: "Среда пришла,\nНеделя прошла,\nИ предновогодний свет\nВ сердцах зажёг свой вечный след. 🎄✨"
+            },
+            {
+                day: 24,
+                icon: "🍊",
+                text: "Пусть мандарины, как звёзды, сияют,\nИ интернет пусть течёт без преград,\nЧтобы мечты наши в ночь Рождества оживали.\nПусть настроение будет светлей,\nИ каждый миг будет полон чудес.\nПусть счастье и радость войдут в каждый дом,\nИ Новый год станет праздником без преград и без слёз."
+            },
+            {
+                day: 25,
+                icon: "🔕",
+                text: "Пусть смены заканчиваются вовремя, а выходные начинаются без звонков."
+            },
+            {
+                day: 26,
+                icon: "🎀",
+                text: "До нового года осталось 5 дней.\n\nЕлка у всех украшена?"
+            },
+            {
+                day: 27,
+                icon: "🗺️",
+                text: "Пусть у каждого проекта будет понятная карта: куда идём и зачем."
+            },
+            {
+                day: 28,
+                icon: "💎",
+                text: "Пусть из любого сложного грунта вы достаёте главное — и в отчёте, и в жизни."
+            },
+            {
+                day: 29,
+                icon: "🌤️",
+                text: "Пусть метеосводки будут скучными: без штормовых предупреждений и сюрпризов в поле."
+            },
+            {
+                day: 30,
+                icon: "💫",
+                text: "Желаем перед Новогодними каникулами доделать работу, чтобы уже в Новом году встретиться с новыми проектами и с новыми возможностями. 💫"
+            },
+            {
+                day: 31,
+                icon: "🥂",
+                text: "С Новым годом, друзья!\n\nПусть мечты, как снежинки, кружат, не тая.\nПусть в году новом вас ждут чудеса,\nОтпуска, как далёкие звёзды, манят всегда.\nПусть откроются двери в миры небывалые,\nГоризонты, что манят, зовут нас, не зная печали.\nПусть сбываются грёзы, как утренний свет,\nС Новым годом, коллеги, пусть будет успех!"
+            }
+        ];
+
+        const grid = document.getElementById('calendar-grid');
+        const modalOverlay = document.getElementById('modal-overlay');
+        const modalDate = document.getElementById('modal-date');
+        const modalText = document.getElementById('modal-text');
+        const modalImage = document.getElementById('modal-image');
+        const toast = document.getElementById('toast');
+        const unlockAllBtn = document.getElementById('unlock-all-btn');
+        const resetBtn = document.getElementById('reset-btn');
+
+        let previewMode = false;
+        let openedDays = JSON.parse(localStorage.getItem('gektar_advent_opened') || '[]');
+
+        // Проверка доступности даты
+        function isDayUnlocked(day) {
+            if (previewMode) return true;
+            const now = new Date();
+            const month = now.getMonth(); // 11 = Декабрь
+            const currentDay = now.getDate();
+
+            // Если сейчас декабрь, открываем дни <= текущей даты
+            if (month === 11) {
+                return day <= currentDay;
+            }
+            // Если уже январь (после праздников), все дни открыты
+            if (month === 0) {
+                return true;
+            }
+            return false;
+        }
+
+        // Запуск салюта из конфетти
+        function fireConfetti() {
+            if (typeof confetti !== 'function') return;
+            confetti({
+                particleCount: 85,
+                spread: 70,
+                origin: { y: 0.65 },
+                colors: ['#f5c542', '#c92a2a', '#2b8a3e', '#ffffff', '#339af0']
+            });
+        }
+
+        // Показ всплывающего сообщения
+        let toastTimeout;
+        function showToast(msg) {
+            toast.textContent = msg;
+            toast.classList.add('show');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        // Открыть модальное окно
+        function openModal(item) {
+            modalDate.textContent = `${item.day} декабря`;
+            modalText.textContent = item.text;
+
+            if (item.image) {
+                modalImage.src = item.image;
+                modalImage.style.display = 'block';
+            } else {
+                modalImage.style.display = 'none';
+                modalImage.src = '';
+            }
+
+            modalOverlay.classList.add('active');
+        }
+
+        function closeModal() {
+            modalOverlay.classList.remove('active');
+        }
+
+        // Отрисовка сетки дверей
+        function renderCalendar() {
+            grid.innerHTML = '';
+            adventData.forEach(item => {
+                const unlocked = isDayUnlocked(item.day);
+                const isOpened = openedDays.includes(item.day);
+
+                const wrapper = document.createElement('div');
+                wrapper.className = 'door-wrapper';
+                if (item.day === 31) wrapper.classList.add('new-year');
+                if (!unlocked) wrapper.classList.add('locked');
+                if (isOpened) wrapper.classList.add('opened');
+
+                wrapper.innerHTML = `
+                    <div class="door-inside">
+                        <div class="door-inside-icon">${item.icon}</div>
+                        <div class="door-inside-hint">Нажмите, чтобы прочитать</div>
+                    </div>
+                    <div class="door-front">
+                        <div class="door-knob"></div>
+                        <div class="door-number">${item.day}</div>
+                        <div class="door-month">декабря</div>
+                        <div class="door-status">${unlocked ? (isOpened ? '✨ Открыто' : '🎁 Нажми') : '🔒 Скоро'}</div>
+                    </div>
+                `;
+
+                wrapper.addEventListener('click', () => {
+                    if (!isDayUnlocked(item.day)) {
+                        wrapper.classList.remove('shake');
+                        void wrapper.offsetWidth; // перезапуск анимации
+                        wrapper.classList.add('shake');
+                        showToast(`Терпение! Окошко за ${item.day} декабря откроется в свой день 🎄`);
+                        return;
+                    }
+
+                    const firstTime = !openedDays.includes(item.day);
+                    if (firstTime) {
+                        openedDays.push(item.day);
+                        localStorage.setItem('gektar_advent_opened', JSON.stringify(openedDays));
+                        wrapper.classList.add('opened');
+                        wrapper.querySelector('.door-status').textContent = '✨ Открыто';
+                        fireConfetti();
+                        setTimeout(() => openModal(item), 450);
+                    } else {
+                        fireConfetti();
+                        openModal(item);
+                    }
+                });
+
+                grid.appendChild(wrapper);
+            });
+        }
+
+        // Кнопки управления
+        unlockAllBtn.addEventListener('click', () => {
+            previewMode = !previewMode;
+            unlockAllBtn.classList.toggle('active', previewMode);
+            unlockAllBtn.textContent = previewMode 
+                ? '🔒 Вернуть проверку по дате' 
+                : '🔓 Режим проверки (открыть все даты)';
+            renderCalendar();
+        });
+
+        resetBtn.addEventListener('click', () => {
+            openedDays = [];
+            localStorage.removeItem('gektar_advent_opened');
+            renderCalendar();
+            showToast('Все дверцы снова закрыты!');
+        });
+
+        document.getElementById('close-modal').addEventListener('click', closeModal);
+        document.getElementById('modal-ok-btn').addEventListener('click', closeModal);
+        modalOverlay.addEventListener('click', (e) => {
+            if (e.target === modalOverlay) closeModal();
+        });
+
+        // Анимация падающего снега
+        const canvas = document.getElementById('snow-canvas');
+        const ctx = canvas.getContext('2d');
+        let width, height, snowflakes;
+
+        function initSnow() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            const count = Math.min(90, Math.floor(width / 14));
+            snowflakes = Array.from({ length: count }, () => ({
+                x: Math.random() * width,
+                y: Math.random() * height,
+                r: Math.random() * 2.8 + 1,
+                speedY: Math.random() * 1 + 0.4,
+                speedX: Math.random() * 0.6 - 0.3,
+                opacity: Math.random() * 0.6 + 0.2
+            }));
+        }
+
+        function drawSnow() {
+            ctx.clearRect(0, 0, width, height);
+            snowflakes.forEach(flake => {
+                ctx.beginPath();
+                ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 255, 255, ${flake.opacity})`;
+                ctx.fill();
+
+                flake.y += flake.speedY;
+                flake.x += flake.speedX;
+
+                if (flake.y > height) {
+                    flake.y = -5;
+                    flake.x = Math.random() * width;
+                }
+                if (flake.x > width) flake.x = 0;
+                if (flake.x < 0) flake.x = width;
+            });
+            requestAnimationFrame(drawSnow);
+        }
+
+        window.addEventListener('resize', initSnow);
+        initSnow();
+        drawSnow();
+        renderCalendar();
+    </script>
+</body>
+</html>
